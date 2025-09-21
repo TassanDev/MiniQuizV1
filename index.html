@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You 💖 — Randomized Answers</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: #1b1f24;
+      background:
+        radial-gradient(1000px 600px at 10% -10%, #ffe1ec 0, transparent 60%),
+        radial-gradient(1000px 600px at 110% 10%, #e7f3ff 0, transparent 60%),
+        #fff;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .card { width: 100%; max-width: 560px; background: #fff; border-radius: 16px; padding: 28px 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.1); position: relative; overflow: hidden; }
+    .reveals { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; }
+    .chip { padding: 6px 10px; border-radius: 999px; background: #f3f4f6; font-weight: 700; opacity: 0; visibility: hidden;
+      transform: scale(.95); transition: all .25s ease; }
+    .chip.revealed { background: linear-gradient(135deg, #ef3a7b, #8b5cf6); color: #fff; opacity: 1; visibility: visible;
+      transform: scale(1.05); box-shadow: 0 6px 18px rgba(139,92,246,.35); animation: pop 600ms ease; }
+    @keyframes pop { 0% { transform: scale(.6); filter: blur(2px); opacity: 0; } 60% { transform: scale(1.12); filter: blur(0); opacity: 1; } 100% { transform: scale(1.05); } }
+    .steps { margin: 10px 0 18px; } .steps li { margin: 6px 0; }
+    .screen { display: none; } .screen.active { display: block; animation: fade .35s ease both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    h1, h2 { margin: 8px 0 14px; } .big { font-size: 1.6rem; } .subhead { font-size: .95rem; opacity: .75; margin-bottom: 8px; }
+    .answers { display: grid; gap: 10px; margin: 16px 0 10px; }
+    .answer { padding: 12px 14px; border: 2px solid #e9eef5; border-radius: 12px; background: #fafcff; cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease; }
+    .answer:hover { transform: translateY(-1px); } .answer.selected { border-color: #8b5cf6; background: #f5f0ff; }
+    .answer.correct { border-color: #22c55e; background: #edfff2; } .answer.incorrect { border-color: #ef4444; background: #fff1f2; }
+    .btn { border: none; background: #111827; color: #fff; padding: 12px 16px; border-radius: 12px; font-weight: 600; cursor: pointer;
+      transition: transform .12s ease, box-shadow .12s ease, background .2s ease; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.primary { background: linear-gradient(135deg, #ef3a7b, #8b5cf6); } .btn.danger { background: #ef4444; }
+    .btn.ghost { background: #f3f4f6; color: #111; } .btn.big { font-size: 1.15rem; padding: 14px 18px; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    #flagWrap { display: grid; place-items: center; }
+    #flagImg { width: 100%; max-width: 320px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.12);
+      opacity: 0; transform: translateY(8px) scale(.98); }
+    #flagImg.show { animation: flagIn 300ms ease forwards; } @keyframes flagIn { to { opacity: 1; transform: none; } }
+    #confetti { position: fixed; inset: 0; pointer-events: none; }
+    .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #111827; color: #fff;
+      padding: 10px 14px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+    .toast.hidden { display: none; } #noBtn { position: relative; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="reveals">
+      <span class="chip" id="word1">I</span>
+      <span class="chip" id="word2">Love</span>
+      <span class="chip" id="word3">You</span>
+    </div>
+
+    <section id="intro" class="screen active">
+      <h1>Ready for a tiny adventure? ✨</h1>
+      <p>Beat each section to unlock a word. Put them together for a surprise.</p>
+      <ol class="steps">
+        <li>🇺🇳 Guess the Flag (Hard)</li>
+        <li>💞 About Us</li>
+        <li>🧠 Linguistics</li>
+      </ol>
+      <button class="btn primary" id="startBtn">Start</button>
+    </section>
+
+    <section id="quiz" class="screen">
+      <div class="subhead"><span id="sectionName">Section</span> · <span id="progressText">Q 1</span> · <span id="scoreText">Score 0</span></div>
+      <h2 id="qText">Loading...</h2>
+      <div id="flagWrap"><img id="flagImg" alt="Flag question" /></div>
+      <div id="answers" class="answers"></div>
+      <button class="btn ghost" id="nextBtn" disabled>Next</button>
+    </section>
+
+    <section id="final" class="screen">
+      <h1>So… one last question ✨</h1>
+      <p class="big">Will you be my girlfriend?</p>
+      <div class="cta">
+        <button id="yesBtn" class="btn primary big">Yes 💘</button>
+        <button id="noBtn" class="btn danger big">No 🙈</button>
+      </div>
+      <p id="finalNote" class="final-note hidden">You just made me the happiest! 🎉</p>
+      <canvas id="confetti"></canvas>
+      <button id="playAgain" class="btn ghost">Play again</button>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden">Wrong! Try again 😅</div>
+
+  <script>
+  const qs = (s) => document.querySelector(s);
+  const qsa = (s) => Array.from(document.querySelectorAll(s));
+  const screens = { intro: qs('#intro'), quiz: qs('#quiz'), final: qs('#final') };
+  const startBtn = qs('#startBtn');
+  const sectionName = qs('#sectionName');
+  const qText = qs('#qText');
+  const flagImg = qs('#flagImg');
+  const answersEl = qs('#answers');
+  const progressText = qs('#progressText');
+  const scoreText = qs('#scoreText');
+  const nextBtn = qs('#nextBtn');
+  const toast = qs('#toast');
+  const chip1 = qs('#word1'), chip2 = qs('#word2'), chip3 = qs('#word3');
+  const yesBtn = qs('#yesBtn');
+  const noBtn = qs('#noBtn');
+  const finalNote = qs('#finalNote');
+  const confettiCanvas = qs('#confetti');
+  const playAgain = qs('#playAgain');
+
+  function flagUrl(code, size=320) { return `https://flagcdn.com/w${size}/${code.toLowerCase()}.png`; }
+
+  const sections = [
+    { id:'flags', name:'🇺🇳 Guess the Flag (Hard)', questions:[
+      { code:'no', q:'Which country is this flag?', options:['Norway','Iceland','Denmark','Finland'], correct:0 },
+      { code:'ar', q:'Which country is this flag?', options:['Argentina','Uruguay','Honduras','Guatemala'], correct:0 },
+      { code:'nl', q:'Which country is this flag?', options:['Netherlands','Luxembourg','Paraguay','Russia'], correct:0 },
+      { code:'id', q:'Which country is this flag?', options:['Indonesia','Monaco','Poland','Singapore'], correct:0 },
+      { code:'ie', q:'Which country is this flag?', options:['Ireland','Ivory Coast','Italy','India'], correct:0 },
+    ]},
+    { id:'us', name:'💞 About Us', questions:[
+      { q:'What is our pet name on TikTok?', options:['MoDee','DeeMo','MohDeem'], correct:0 },
+      { q:"What's my favorite color?", options:['Red','Blue','Black'], correct:0 },
+      { q:'When did we add each other on Snapchat?', options:['5th April','28th March','21th April'], correct:0 },
+      { q:"What's the name of our City?", options:['Deemogust','Delulu','Mogusto','Deemostus'], correct:0 },
+    ]},
+    { id:'ling', name:'🧠 Linguistics', questions:[
+      { q:'Which branch studies meaning?', options:['Phonetics','Morphology','Semantics','Syntax'], correct:2 },
+      { q:'IPA is primarily used for…', options:['Word origins','Phonetic transcription','Sentence structure','Word formation'], correct:1 },
+      { q:'Allophones are…', options:['Different sounds of the same phoneme','Smallest units of meaning','Rules of word order','Borrowed words'], correct:0 },
+    ]},
+  ];
+
+  const state = { sectionIndex:0, i:0, score:0 };
+
+  function show(which){ Object.values(screens).forEach(s=>s.classList.remove('active')); screens[which].classList.add('active'); }
+  function setChipReveal(idx){ if(idx===0) chip1.classList.add('revealed'); if(idx===1) chip2.classList.add('revealed'); if(idx===2) chip3.classList.add('revealed'); }
+  function toastMsg(msg='Wrong! Try again 😅'){ toast.textContent = msg; toast.classList.remove('hidden'); setTimeout(()=>toast.classList.add('hidden'),1100); }
+
+  startBtn.addEventListener('click', ()=>{ state.sectionIndex = 0; state.i = 0; state.score = 0;
+    chip1.classList.remove('revealed'); chip2.classList.remove('revealed'); chip3.classList.remove('revealed');
+    startSection(); });
+
+  function currentSection(){ return sections[state.sectionIndex]; }
+  function startSection(){ const sec = currentSection(); sectionName.textContent = sec.name; state.i = 0; state.score = 0;
+    renderQ(); updateHUD(); show('quiz'); nextBtn.disabled = true; }
+  function updateHUD(){ const sec = currentSection(); progressText.textContent = `Q ${state.i+1}/${sec.questions.length}`;
+    scoreText.textContent = `Score ${state.score}`; }
+
+  function shuffleOptions(item){
+    const opts = item.options.map((opt,i)=>({text:opt, correct:(i===item.correct)}));
+    for(let i=opts.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [opts[i],opts[j]]=[opts[j],opts[i]]; }
+    return opts;
+  }
+
+  function renderQ(){ const sec = currentSection(); const item = sec.questions[state.i];
+    answersEl.innerHTML = ''; flagImg.classList.remove('show'); flagImg.src = ''; flagImg.alt = '';
+    if(item.code){ flagImg.src = flagUrl(item.code); flagImg.alt = `Flag`; requestAnimationFrame(()=>flagImg.classList.add('show')); }
+    qText.textContent = item.q || 'Pick one:';
+    const shuffled = shuffleOptions(item);
+    shuffled.forEach((opt)=>{ const btn = document.createElement('button'); btn.className='answer'; btn.textContent=opt.text;
+      btn.addEventListener('click', ()=>selectAnswer(opt.correct, btn)); answersEl.appendChild(btn); });
+  }
+
+  function selectAnswer(isCorrect, btn){
+    const btns=qsa('.answer'); btns.forEach(b=>b.classList.remove('selected','correct','incorrect'));
+    btn.classList.add('selected');
+    if(isCorrect){ btn.classList.add('correct'); state.score++; nextBtn.disabled=false; }
+    else { btn.classList.add('incorrect'); toastMsg(); nextBtn.disabled=true; }
+  }
+
+  nextBtn.addEventListener('click', ()=>{ const sec = currentSection();
+    if(state.i < sec.questions.length-1){ state.i++; updateHUD(); renderQ(); nextBtn.disabled=true; }
+    else { setChipReveal(state.sectionIndex);
+      if(state.sectionIndex < sections.length-1){ state.sectionIndex++; startSection(); }
+      else { show('final'); launchConfetti(); } } });
+
+  yesBtn.addEventListener('click', ()=>{ finalNote.classList.remove('hidden'); launchConfetti(); });
+  function randomDodge(el){ const x=(Math.random()*160-80), y=(Math.random()*120-60); el.style.transform=`translate(${x}px, ${y}px)`; }
+  noBtn.addEventListener('mouseenter', ()=>randomDodge(noBtn));
+  noBtn.addEventListener('click', (e)=>{ e.preventDefault(); randomDodge(noBtn); });
+  playAgain.addEventListener('click', ()=>{ show('intro'); });
+
+  const ctx=confettiCanvas.getContext('2d'); let confettiPieces=[];
+  function launchConfetti(){ resizeCanvas(); confettiPieces=Array.from({length:260}).map(()=>({ x:Math.random()*confettiCanvas.width,y:-10-Math.random()*confettiCanvas.height,r:3+Math.random()*6,vx:-1+Math.random()*2,vy:2+Math.random()*3,rot:Math.random()*Math.PI,vr:-0.1+Math.random()*0.2 })); requestAnimationFrame(tick); setTimeout(()=>confettiPieces=[],6000); }
+  function tick(){ ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height); confettiPieces.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; drawPiece(p); }); if(confettiPieces.length) requestAnimationFrame(tick); }
+  function drawPiece(p){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=['#ef3a7b','#8b5cf6','#22c55e','#f59e0b','#3b82f6'][Math.floor(Math.random()*5)]; ctx.fillRect(-p.r,-p.r,p.r*2,p.r*2); ctx.restore(); }
+  function resizeCanvas(){ confettiCanvas.width=window.innerWidth; confettiCanvas.height=window.innerHeight; }
+  window.addEventListener('resize', resizeCanvas);
+  </script>
+</body>
+</html>
